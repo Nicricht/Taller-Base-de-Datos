@@ -189,17 +189,32 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("action",choices=["importar","crud"])
     parser.add_argument("--source",type=Path)
+    parser.add_argument("--atlas", action="store_true", help="Conectar a Atlas y usar la base exclusiva edubio360")
     args = parser.parse_args()
-    name = os.getenv("MONGO_DB","edubio360_ep3")
-    if not name.startswith("edubio360_ep3"):
+    name = "edubio360" if args.atlas else os.getenv("MONGO_DB","edubio360_ep3")
+    if not args.atlas and not name.startswith("edubio360_ep3"):
         parser.error("Usar una base exclusiva edubio360_ep3*")
-    with MongoClient(os.getenv("MONGO_URI","mongodb://127.0.0.1:27017"),serverSelectionTimeoutMS=10000) as client:
+    uri = os.getenv("MONGO_URI")
+    if args.atlas:
+        from getpass import getpass
+        uri = uri or getpass("URI Atlas completa (entrada oculta): ")
+        if not uri.startswith("mongodb+srv://"):
+            parser.error("Se requiere una URI mongodb+srv:// de Atlas")
+    with MongoClient(uri or "mongodb://127.0.0.1:27017",serverSelectionTimeoutMS=10000) as client:
         client.admin.command("ping")
         db = client[name]
         if args.action=="importar":
             if not args.source:
                 parser.error("--source es obligatorio")
             docs=model(source_rows(args.source))
+            if args.atlas:
+                unexpected = set(db.list_collection_names()) - set(COLLECTIONS)
+                if unexpected:
+                    raise ValueError("Base no exclusiva: colecciones inesperadas")
+                for collection, records in docs.items():
+                    for existing in db[collection].find({}, {"_id": 1}):
+                        if existing["_id"] not in records:
+                            raise ValueError(f"Documento ajeno a la fuente en {collection}; revisar sin borrar")
             print(json.dumps(load(db,docs),ensure_ascii=False,indent=2))
         else:
             demo(db)
