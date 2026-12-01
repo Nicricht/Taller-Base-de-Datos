@@ -1,0 +1,35 @@
+name: EP3 MongoDB QA
+on:
+  push:
+    branches: [ep3-nosql-mongodb]
+    paths: ['nosql/**', '.github/workflows/ep3-nosql.yml']
+  workflow_dispatch:
+jobs:
+  mongodb:
+    runs-on: ubuntu-latest
+    services:
+      mongo:
+        image: mongo:7.0
+        ports:
+          - 27017:27017
+        options: --health-cmd "mongosh --quiet --eval 'db.adminCommand({ping:1})'" --health-interval 10s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r nosql/requirements.txt
+      - run: python -m unittest discover -s nosql -p 'test_*.py'
+      - name: Importar fuente real y verificar referencias
+        run: |
+          set -o pipefail
+          python nosql/ep3.py importar --source "11_MATRICULAS_ED_SUPERIOR_BIOBIO_2021 (1).xlsx" | tee ep3-importacion.txt
+      - name: CRUD real con MongoDB
+        run: |
+          set -o pipefail
+          python nosql/ep3.py crud | tee ep3-crud.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ep3-evidencias
+          path: ep3-*.txt
