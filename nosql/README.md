@@ -21,9 +21,14 @@ Abrir cada archivo .mongodb.js y presionar Run Playground (triángulo superior d
 | 08 | 02_read.mongodb.js (repetir) | Resultado vacío |
 | 09 | 05_relaciones.mongodb.js | $match, $lookup, $project y ofertas relacionadas |
 | 10 | 06_consultas.mongodb.js | Filtro por comuna/arancel y resultados |
-| 11 | Atlas Data Explorer | Colecciones, conteos reales y ejemplo de oferta con planes anidados |
+| 11 | 07_conteos.mongodb.js | Conteo inicial: 1.545 ofertas; discrepancia de un registro |
+| 12 | 08_detectar_pruebas.mongodb.js | EP3-OFERTA-PRUEBA con es_prueba: true |
+| 13 | 09_referencias_prueba.mongodb.js | Cero matrículas referenciando esa oferta |
+| 14 | 10_limpiar_prueba.mongodb.js | Eliminación de un documento; archivo con guardia adicional, no repetir |
+| 15 | 07_conteos.mongodb.js | Conteo definitivo: 30, 830, 1544, 106555 |
+| 16 (pendiente) | 11_validacion_final.mongodb.js | Planes y referencias; ejecutar en Atlas, solo lectura |
 
-El CRUD usa una institución temporal con ID fijo y marca es_prueba. Si CREATE indica clave duplicada, consultar primero el ID y verificar la marca de prueba antes de continuar. No reimportar mientras exista ese documento. Los identificadores del dataset son cadenas de texto, no ObjectId. Los datos de prueba son ficticios; la fuente histórica corresponde a 2021. Los resultados indicados son criterios esperados, no evidencias ejecutadas.
+El CRUD usa una institución temporal con ID fijo y marca es_prueba. Si CREATE indica clave duplicada, consultar primero el ID y verificar la marca de prueba antes de continuar. No reimportar mientras exista ese documento. Los identificadores del dataset son cadenas de texto, no ObjectId. Los datos de prueba son ficticios; la fuente histórica corresponde a 2021. Las capturas 01–15 del estudiante documentan ejecuciones reales el 02-12-2026. La última validación de referencias globales sigue pendiente; no confundir conteos con integridad completa.
 
 Python permanece como herramienta auxiliar para importar y probar el modelo; no se necesita un entorno virtual para los Playgrounds. Se conserva relaciones.mongodb.js; 05_relaciones.mongodb.js es el Playground recomendado para la evaluación.
 
@@ -49,4 +54,5 @@ Guardar las salidas reales de importación y CRUD y las capturas de Compass; no 
 - pauta.md: informe, presentación y criterios de aceptación.
 - .github/workflows/ep3-nosql.yml: ejecución de pruebas y base real en CI.
 
-Estado inicial: implementación preparada, ejecución y evidencias pendientes de resultados verificables.
+## Resultados observados (02-12-2026)
+Conexión, CRUD, relación 1:N y consulta de negocio comprobados por capturas del estudiante. Conteo final: 30 instituciones, 830 carreras, 1.544 ofertas, 106.555 matrículas; total 108.959 documentos principales. La oferta residual EP3-OFERTA-PRUEBA se identificó, se comprobó que tenía cero matrículas asociadas y se eliminó exclusivamente por su ID y marca de prueba. Pendiente: ejecutar 11_validacion_final.mongodb.js para confirmar 1.634 planes esperados y ausencia de referencias inválidas o registros temporales. No se ha ejecutado este script contra Atlas desde el conector GitHub.
