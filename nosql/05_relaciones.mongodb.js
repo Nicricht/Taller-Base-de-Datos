@@ -1,10 +1,10 @@
-// Relación uno a muchos: una institución y sus ofertas académicas.
+// Relación uno a muchos: evidencia 09, ejecutada en clase.
 use("edubio360");
 
 db.instituciones.aggregate([
-    // 1. Buscar la institución.
-    { $match: { nombre: { $regex: "^UNIVERSIDAD DE CONCEPCI[OÓ]N$", $options: "i" } } },
-    // 2. Buscar las ofertas por su referencia a la institución.
+    // 1. Buscar la institución
+    { $match: { nombre: "UNIVERSIDAD DE CONCEPCION" } },
+    // 2. Buscar sus ofertas académicas
     {
         $lookup: {
             from: "ofertas_academicas",
@@ -13,15 +13,6 @@ db.instituciones.aggregate([
             as: "ofertas"
         }
     },
-    // 3. Mostrar el nombre y las ofertas con sus planes anidados.
-    {
-        $project: {
-            _id: 0,
-            nombre: 1,
-            "ofertas.carrera": 1,
-            "ofertas.ubicacion": 1,
-            "ofertas.modalidad": 1,
-            "ofertas.planes": 1
-        }
-    }
+    // 3. Mostrar los resultados
+    { $project: { _id: 0, nombre: 1, ofertas: 1 } }
 ]);
