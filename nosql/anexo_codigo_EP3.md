@@ -418,3 +418,240 @@ base.instituciones.aggregate([
 ]).toArray();
 
 ````
+
+
+# Playgrounds usados para la demostración y cierre
+
+Las evidencias 01–15 fueron ejecutadas por el estudiante en Atlas. El script 10 añade una comprobación preventiva respecto al comando ejecutado en la evidencia 14. El script 11 es solo lectura y aún requiere ejecución real.
+
+## nosql/00_colecciones.mongodb.js
+
+```javascript
+// Verificar la base y sus colecciones antes de modificar datos.
+use("edubio360");
+db.getCollectionNames();
+
+```
+
+## nosql/01_create.mongodb.js
+
+```javascript
+// CREATE: registrar una institución temporal para la evaluación.
+use("edubio360");
+
+db.instituciones.insertOne({
+    _id: "EP3-DEMO-INSTITUCION",
+    nombre: "Institución de prueba",
+    tipo: "Universidad",
+    acreditacion: {
+        anio_referencia: 2021,
+        estado: "Acreditada",
+        periodo: "2021-2025",
+        anios: 4
+    },
+    es_prueba: true
+});
+
+```
+
+## nosql/02_read.mongodb.js
+
+```javascript
+// READ: consultar únicamente el documento de prueba.
+// Ejecutar también después de UPDATE y DELETE para comprobar el resultado.
+use("edubio360");
+
+db.instituciones.find({
+    _id: "EP3-DEMO-INSTITUCION",
+    es_prueba: true
+});
+
+```
+
+## nosql/03_update.mongodb.js
+
+```javascript
+// UPDATE: modificar solamente la institución temporal.
+use("edubio360");
+
+db.instituciones.updateOne(
+    {
+        _id: "EP3-DEMO-INSTITUCION",
+        es_prueba: true
+    },
+    {
+        $set: { nombre: "Institución de prueba actualizada" }
+    }
+);
+
+```
+
+## nosql/04_delete.mongodb.js
+
+```javascript
+// DELETE: eliminar solamente la institución temporal.
+use("edubio360");
+
+db.instituciones.deleteOne({
+    _id: "EP3-DEMO-INSTITUCION",
+    es_prueba: true
+});
+
+```
+
+## nosql/05_relaciones.mongodb.js
+
+```javascript
+// Relación uno a muchos: evidencia 09, ejecutada en clase.
+use("edubio360");
+
+db.instituciones.aggregate([
+    // 1. Buscar la institución
+    { $match: { nombre: "UNIVERSIDAD DE CONCEPCION" } },
+    // 2. Buscar sus ofertas académicas
+    {
+        $lookup: {
+            from: "ofertas_academicas",
+            localField: "_id",
+            foreignField: "institucion_id",
+            as: "ofertas"
+        }
+    },
+    // 3. Mostrar los resultados
+    { $project: { _id: 0, nombre: 1, ofertas: 1 } }
+]);
+
+```
+
+## nosql/06_consultas.mongodb.js
+
+```javascript
+// Evidencia 10: ofertas de Concepción con al menos un plan de hasta $3.000.000 (2021).
+use("edubio360");
+
+db.ofertas_academicas.find(
+    {
+        "ubicacion.comuna": "Concepcion",
+        "planes.valor_arancel": { $lte: 3000000 }
+    },
+    {
+        _id: 0,
+        institucion: 1,
+        carrera: 1,
+        "planes.valor_arancel": 1
+    }
+).limit(10);
+// El filtro selecciona ofertas; el arreglo puede incluir otros planes.
+
+```
+
+## nosql/07_conteos.mongodb.js
+
+```javascript
+use("edubio360");
+
+({
+    instituciones: db.instituciones.countDocuments(),
+    carreras: db.carreras.countDocuments(),
+    ofertas: db.ofertas_academicas.countDocuments(),
+    matriculas: db.matriculas_historicas.countDocuments()
+});
+
+```
+
+## nosql/08_detectar_pruebas.mongodb.js
+
+```javascript
+use("edubio360");
+
+db.ofertas_academicas.find({ es_prueba: true });
+
+```
+
+## nosql/09_referencias_prueba.mongodb.js
+
+```javascript
+use("edubio360");
+
+db.matriculas_historicas.countDocuments({
+    oferta_id: "EP3-OFERTA-PRUEBA"
+});
+
+```
+
+## nosql/10_limpiar_prueba.mongodb.js
+
+```javascript
+// Registro del paso de limpieza realizado el 02-12-2026.
+// No es necesario volver a ejecutar. Solo borra el ID de prueba
+// si no existe ninguna matrícula que lo referencie.
+use("edubio360");
+
+if (db.matriculas_historicas.countDocuments({
+    oferta_id: "EP3-OFERTA-PRUEBA"
+}) !== 0) {
+    throw new Error("La oferta tiene referencias; no eliminar.");
+}
+
+db.ofertas_academicas.deleteOne({
+    _id: "EP3-OFERTA-PRUEBA",
+    es_prueba: true
+});
+
+```
+
+## nosql/11_validacion_final.mongodb.js
+
+```javascript
+// Solo lectura: comprobar referencias y planes del modelo.
+use("edubio360");
+
+const ofertas = db.ofertas_academicas.find(
+    {}, { institucion_id: 1, carrera_id: 1, "planes._id": 1 }
+).toArray();
+const instituciones = new Set(db.instituciones.distinct("_id"));
+const carreras = new Set(db.carreras.distinct("_id"));
+const planesPorOferta = new Map();
+let planes = 0;
+let planesDuplicados = 0;
+let ofertasSinInstitucion = 0;
+let ofertasSinCarrera = 0;
+let ofertasSinPlanes = 0;
+
+for (const oferta of ofertas) {
+    if (!instituciones.has(oferta.institucion_id)) ofertasSinInstitucion++;
+    if (!carreras.has(oferta.carrera_id)) ofertasSinCarrera++;
+    const ids = (oferta.planes || []).map(p => p._id);
+    const unicos = new Set(ids);
+    planes += ids.length;
+    planesDuplicados += ids.length - unicos.size;
+    if (ids.length === 0) ofertasSinPlanes++;
+    planesPorOferta.set(oferta._id, unicos);
+}
+
+// Agrupar las matrículas por oferta y plan para no descargar 106.555 documentos.
+const referencias = db.matriculas_historicas.aggregate([
+    { $group: { _id: { oferta: "$oferta_id", plan: "$plan_id" }, cantidad: { $sum: 1 } } }
+]).toArray();
+
+let matriculasSinOferta = 0;
+let matriculasSinPlan = 0;
+for (const ref of referencias) {
+    const ids = planesPorOferta.get(ref._id.oferta);
+    if (!ids) matriculasSinOferta += ref.cantidad;
+    else if (!ids.has(ref._id.plan)) matriculasSinPlan += ref.cantidad;
+}
+
+({
+    planes,
+    planesDuplicados,
+    ofertasSinInstitucion,
+    ofertasSinCarrera,
+    ofertasSinPlanes,
+    matriculasSinOferta,
+    matriculasSinPlan,
+    institucionesDePrueba: db.instituciones.countDocuments({ es_prueba: true }),
+    ofertasDePrueba: db.ofertas_academicas.countDocuments({ es_prueba: true })
+});
+
+```
