@@ -3,7 +3,31 @@
 ## Propósito
 Comparar el catálogo relacional de EP1 (Oracle, 19 tablas) con una representación documental que agrupa los datos requeridos para comparar carreras. No se sustituye Oracle ni se modifica la aplicación principal. La fuente es el Excel del repositorio (2021), no un registro actual de aranceles.
 
-## Ejecución local
+## Evaluación: MongoDB for VS Code (método de clase)
+
+Conectar la extensión MongoDB for VS Code al propio Atlas con la cadena de conexión, sin guardar credenciales en Git. Autorizar únicamente la IP necesaria. Seleccionar la conexión y comprobar la base edubio360. Si ya están cargados los datos, no reimportar.
+
+Abrir cada archivo .mongodb.js y presionar Run Playground (triángulo superior derecho). Ejecutar en este orden y capturar código y resultado juntos, sin ejecutar todos los pasos CRUD a la vez.
+
+| Captura | Archivo | Qué debe verse |
+|---|---|---|
+| 01 | Panel MongoDB de VS Code | Conexión activa, base edubio360 y cuatro colecciones |
+| 02 | 00_colecciones.mongodb.js | Código y lista de colecciones |
+| 03 | 01_create.mongodb.js | acknowledged: true, insertedId |
+| 04 | 02_read.mongodb.js | Documento temporal recién creado |
+| 05 | 03_update.mongodb.js | matchedCount: 1, modifiedCount: 1 |
+| 06 | 02_read.mongodb.js (repetir) | Nombre actualizado |
+| 07 | 04_delete.mongodb.js | deletedCount: 1 |
+| 08 | 02_read.mongodb.js (repetir) | Resultado vacío |
+| 09 | 05_relaciones.mongodb.js | $match, $lookup, $project y ofertas relacionadas |
+| 10 | 06_consultas.mongodb.js | Filtro por comuna/arancel y resultados |
+| 11 | Atlas Data Explorer | Colecciones, conteos reales y ejemplo de oferta con planes anidados |
+
+El CRUD usa una institución temporal con ID fijo y marca es_prueba. Si CREATE indica clave duplicada, consultar primero el ID y verificar la marca de prueba antes de continuar. No reimportar mientras exista ese documento. Los identificadores del dataset son cadenas de texto, no ObjectId. Los datos de prueba son ficticios; la fuente histórica corresponde a 2021. Los resultados indicados son criterios esperados, no evidencias ejecutadas.
+
+Python permanece como herramienta auxiliar para importar y probar el modelo; no se necesita un entorno virtual para los Playgrounds. Se conserva relaciones.mongodb.js; 05_relaciones.mongodb.js es el Playground recomendado para la evaluación.
+
+## Ejecución local (alternativa técnica)
 Instalar Python, MongoDB Community y Compass; alternativamente, si ya se dispone de Docker, ejecutar desde la raíz:
 ```powershell
 docker compose -f nosql/compose.yaml up -d
